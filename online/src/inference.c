@@ -59,6 +59,10 @@ int model_runtime_init(struct model_runtime *m,
         m->predict = bnn_predict_entry;
         return 0;
     case APP_MODEL_CNN:
+#ifndef HAVE_XNNPACK
+        fprintf(stderr, "--model cnn needs XNNPACK: rebuild without XNN=0\n");
+        return -1;
+#endif
         m->input_dim = CNN_SEQ_LEN;
         m->num_classes = CNN_NUM_CLASSES;
         m->mean = CNN_FEATURE_MEAN;

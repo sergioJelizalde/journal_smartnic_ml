@@ -32,7 +32,7 @@ LDFLAGS_SHARED = $(shell $(PKGCONF) --libs libdpdk) -lm
 LDFLAGS_STATIC = $(shell $(PKGCONF) --static --libs libdpdk) -lm
 
 ifeq ($(XNN),1)
-CFLAGS += $(XNNPACK_INC)
+CFLAGS += $(XNNPACK_INC) -DHAVE_XNNPACK
 LDFLAGS_SHARED += $(XNNPACK_LIB)
 LDFLAGS_STATIC += $(XNNPACK_LIB)
 endif

@@ -45,6 +45,19 @@
 #include <stdlib.h>
 #include <string.h>
 #include <math.h>
+
+#ifndef HAVE_XNNPACK
+/* Built with `make XNN=0`: the CNN needs XNNPACK. model_runtime_init() in
+ * inference.c rejects --model cnn at startup, so these stubs never run. */
+#include "inference.h"
+size_t cnn_scratch_bytes(void) { return 0; }
+int cnn_predict_entry(const struct model_runtime *m, const float *x, void *scratch)
+{
+    (void)m; (void)x; (void)scratch;
+    return -1;
+}
+#else
+
 #include <xnnpack.h>
 #include <pthreadpool.h>
 #include "inference.h"
@@ -221,3 +234,5 @@ int cnn_predict_entry(const struct model_runtime *m, const float *x, void *scrat
     }
     return best_c;
 }
+
+#endif /* HAVE_XNNPACK */
