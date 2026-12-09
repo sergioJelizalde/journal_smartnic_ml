@@ -22,7 +22,7 @@ XNNPACK_INC   ?= -I$(XNNPACK_DIR)/include -I$(XNNPACK_DIR)/build/pthreadpool-sou
 XNNPACK_LIB   ?= -L$(XNNPACK_DIR)/build -L$(XNNPACK_DIR)/build/pthreadpool \
                  -L$(XNNPACK_DIR)/build/cpuinfo -L$(XNNPACK_DIR)/build/kleidiai \
                  -Wl,--start-group -lXNNPACK -lxnnpack-microkernels-prod -lkleidiai \
-                 -lpthreadpool -lcpuinfo -Wl,--end-group -lstdc++ -lpthread
+                 -lpthreadpool -lcpuinfo -Wl,--end-group -lstdc++ -lpthread -lm
 # `make XNN=0 ...` skips XNNPACK entirely (e.g. building without --model cnn).
 XNN ?= 1
 

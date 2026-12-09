@@ -15,7 +15,7 @@ XNNPACK_INC   ?= -I$(XNNPACK_DIR)/include -I$(XNNPACK_DIR)/build/pthreadpool-sou
 XNNPACK_LIB   ?= -L$(XNNPACK_DIR)/build -L$(XNNPACK_DIR)/build/pthreadpool \
                  -L$(XNNPACK_DIR)/build/cpuinfo -L$(XNNPACK_DIR)/build/kleidiai \
                  -Wl,--start-group -lXNNPACK -lxnnpack-microkernels-prod -lkleidiai \
-                 -lpthreadpool -lcpuinfo -Wl,--end-group -lstdc++ -lpthread
+                 -lpthreadpool -lcpuinfo -Wl,--end-group -lstdc++ -lpthread -lm
 # If XNNPACK is not available, `make XNN=0 ...` skips every XNNPACK target.
 XNN ?= 1
 
@@ -24,7 +24,7 @@ CC      = gcc
 # (FMA pipes/latencies), not just the ISA. Override with CPU=cortex-a78ae
 # if `native` misdetects, or CPU=armv8-a+simd to reproduce the old build.
 CPU    ?= native
-CFLAGS  = -O3 -mcpu=$(CPU) -Wall -std=c11
+CFLAGS  = -O3 -mcpu=$(CPU) -Wall -std=gnu11
 LDLIBS  = -lm
 
 SRC     = src
