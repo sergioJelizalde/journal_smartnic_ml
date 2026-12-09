@@ -20,6 +20,4 @@ pip install -r training/requirements.txt
 
 ## Data and results
 
-Datasets, captures and benchmark results are not tracked. Put datasets under `offline/data/`
-and benchmark CSVs under `offline/results/` (both ignored by git). The notebooks read their
-input paths from the first cell; adjust them to your machine.
+Datasets, captures and benchmark results are not yet released. 
