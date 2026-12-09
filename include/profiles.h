@@ -71,5 +71,6 @@ const struct profile_ops *profile_get(enum app_profile_type type);
 extern const struct profile_ops iot_profile_ops;
 extern const struct profile_ops doh_profile_ops;
 extern const struct profile_ops ics_profile_ops;
+extern const struct profile_ops dns_cnn_profile_ops;
 
 #endif

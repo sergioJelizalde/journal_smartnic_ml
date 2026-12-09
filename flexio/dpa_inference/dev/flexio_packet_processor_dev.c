@@ -118,6 +118,36 @@ static void app_ctx_init(struct host2dev_packet_processor_data *data_from_host)
 	com_dt_ctx_init(&app_ctx.dt_ctx, data_from_host->sq_transf.wqd_daddr);
 }
 
+/*
+ * Stamp the ML anomaly class into the IPv4 ToS byte (visible with `tcpdump -v`) and fix up the
+ * IPv4 header checksum to match. ToS >= 0x80 (top bit set) means anomalous -- this lines up
+ * exactly with FLOW_ML_ANOMALY_THRESHOLD_FXP16 being half of the fxp16 score range, so
+ * (score >> 8) >= 0x80 iff score > FLOW_ML_ANOMALY_THRESHOLD_FXP16.
+ *
+ *  ip_hdr [in/out]: pointer to the start of the IPv4 header (Ethernet header + 14 bytes)
+ *  ihl_bytes [in]: IPv4 header length in bytes, as parsed by flow_track_parse_5tuple()
+ *  score [in]: fxp16 anomaly score from flow_ml_forest_infer()
+ */
+static void stamp_ml_class(uint8_t *ip_hdr, uint32_t ihl_bytes, int32_t score)
+{
+	uint32_t sum = 0;
+
+	/* ToS is the 2nd byte of the IPv4 header */
+	ip_hdr[1] = (uint8_t)(score >> 8);
+
+	/* Recompute the IPv4 header checksum (ones-complement sum of 16-bit words, checksum
+	 * field itself zeroed first) since we just changed a covered byte. */
+	ip_hdr[10] = 0;
+	ip_hdr[11] = 0;
+	for (uint32_t i = 0; i < ihl_bytes; i += 2)
+		sum += ((uint32_t)ip_hdr[i] << 8) | ip_hdr[i + 1];
+	while (sum >> 16)
+		sum = (sum & 0xFFFF) + (sum >> 16);
+	sum = ~sum & 0xFFFF;
+	ip_hdr[10] = (uint8_t)(sum >> 8);
+	ip_hdr[11] = (uint8_t)(sum & 0xFF);
+}
+
 /* process packet - read it, swap MAC addresses, modify it, create a send WQE and send it back. */
 static void process_packet(void)
 {
@@ -155,12 +185,12 @@ static void process_packet(void)
 	/* Track this flow and score it with the on-DPA ML forest, before any packet
 	 * modification below -- this is pure observation, the packet is always forwarded on. */
 	{
-		uint32_t src_ip, dst_ip;
+		uint32_t src_ip, dst_ip, ihl_bytes;
 		uint16_t src_port, dst_port;
 		uint8_t proto;
 
 		if (flow_track_parse_5tuple((const uint8_t *)sq_data, data_sz, &src_ip, &dst_ip,
-					     &src_port, &dst_port, &proto)) {
+					     &src_port, &dst_port, &proto, &ihl_bytes)) {
 			int32_t feat[FLOW_ML_NUM_FEATURES];
 			int32_t score;
 
@@ -168,6 +198,12 @@ static void process_packet(void)
 					   proto, (uint16_t)data_sz, feat);
 
 			score = flow_ml_forest_infer(feat);
+
+			/* Stamp the class into the IPv4 ToS byte on every tracked packet, so it's
+			 * visible with `tcpdump -v` regardless of whether it crossed the anomaly
+			 * threshold (tos >= 0x80 <=> anomalous, see stamp_ml_class()). */
+			stamp_ml_class((uint8_t *)sq_data + 14, ihl_bytes, score);
+
 			if (score > FLOW_ML_ANOMALY_THRESHOLD_FXP16) {
 				app_ctx.anomaly_count++;
 				flexio_dev_print("ML anomaly: score=%d proto=%d size=%d total=%ld\n",

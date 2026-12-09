@@ -30,13 +30,15 @@
 enum app_profile_type {
     APP_PROFILE_IOT = 0,
     APP_PROFILE_DOH = 1,
-    APP_PROFILE_ICS = 2
+    APP_PROFILE_ICS = 2,
+    APP_PROFILE_DNS_CNN = 3
 };
 
 enum app_model_type {
     APP_MODEL_MLP = 0,
     APP_MODEL_RF = 1,
-    APP_MODEL_BNN = 2
+    APP_MODEL_BNN = 2,
+    APP_MODEL_CNN = 3
 };
 
 enum app_kernel_type {

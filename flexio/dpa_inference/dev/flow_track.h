@@ -21,6 +21,7 @@
 #define FLOW_TRACK_H_
 
 #include <stdint.h>
+#include <stddef.h>
 #include "flow_ml_model.h"
 
 #define FLOW_TABLE_SIZE (256) /* Must be a power of two */
@@ -49,6 +50,8 @@ typedef struct {
  * @src_ip, @dst_ip [out]: IPv4 addresses, network byte order
  * @src_port, @dst_port [out]: L4 ports, host byte order (0 if proto has none)
  * @proto [out]: IP protocol number
+ * @ihl_bytes_out [out]: IPv4 header length in bytes (e.g. for checksum recompute after editing
+ *                        a header field); NULL if the caller doesn't need it
  * @return: 1 if this is an IPv4 TCP/UDP packet with enough captured bytes to read the L4 ports,
  *          0 otherwise (non-IPv4, non-TCP/UDP, or truncated) -- caller should skip tracking it.
  */
@@ -58,7 +61,8 @@ static inline int flow_track_parse_5tuple(const uint8_t *pkt,
 					   uint32_t *dst_ip,
 					   uint16_t *src_port,
 					   uint16_t *dst_port,
-					   uint8_t *proto)
+					   uint8_t *proto,
+					   uint32_t *ihl_bytes_out)
 {
 	uint32_t ip_off, ihl, l4_off;
 	uint16_t ethertype;
@@ -81,6 +85,8 @@ static inline int flow_track_parse_5tuple(const uint8_t *pkt,
 	*proto = pkt[ip_off + 9];
 	if (*proto != 6 /* TCP */ && *proto != 17 /* UDP */)
 		return 0;
+	if (ihl_bytes_out != NULL)
+		*ihl_bytes_out = ihl;
 
 	*src_ip = ((uint32_t)pkt[ip_off + 12] << 24) | ((uint32_t)pkt[ip_off + 13] << 16) |
 		  ((uint32_t)pkt[ip_off + 14] << 8) | (uint32_t)pkt[ip_off + 15];

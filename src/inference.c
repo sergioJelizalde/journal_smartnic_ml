@@ -4,12 +4,17 @@
 #include "../models/model_mlp.h"
 #include "../models/model_rf.h"
 #include "../models/model_bnn.h"
+#include "../models/model_cnn_binary_meta.h"
 
 int mlp_predict_entry(const struct model_runtime *m, const float *x, void *scratch);
 int rf_predict_entry(const struct model_runtime *m, const float *x, void *scratch);
 int bnn_predict_entry(const struct model_runtime *m, const float *x, void *scratch);
+int cnn_predict_entry(const struct model_runtime *m, const float *x, void *scratch);
 size_t mlp_scratch_bytes(void);
 size_t bnn_scratch_bytes(void);
+size_t cnn_scratch_bytes(void);
+extern const float CNN_FEATURE_MEAN[CNN_SEQ_LEN];
+extern const float CNN_FEATURE_STD[CNN_SEQ_LEN];
 
 static uint16_t mlp_max_neurons(void)
 {
@@ -52,6 +57,14 @@ int model_runtime_init(struct model_runtime *m,
         m->std = BNN_FEATURE_STD;
         m->scratch_bytes = bnn_scratch_bytes();
         m->predict = bnn_predict_entry;
+        return 0;
+    case APP_MODEL_CNN:
+        m->input_dim = CNN_SEQ_LEN;
+        m->num_classes = CNN_NUM_CLASSES;
+        m->mean = CNN_FEATURE_MEAN;
+        m->std = CNN_FEATURE_STD;
+        m->scratch_bytes = cnn_scratch_bytes();
+        m->predict = cnn_predict_entry;
         return 0;
     default:
         return -1;

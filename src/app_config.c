@@ -71,6 +71,7 @@ const char *app_profile_name(enum app_profile_type p)
     case APP_PROFILE_IOT: return "iot";
     case APP_PROFILE_DOH: return "doh";
     case APP_PROFILE_ICS: return "ics";
+    case APP_PROFILE_DNS_CNN: return "dns_cnn";
     default: return "unknown";
     }
 }
@@ -81,6 +82,7 @@ const char *app_model_name(enum app_model_type m)
     case APP_MODEL_MLP: return "mlp";
     case APP_MODEL_RF: return "rf";
     case APP_MODEL_BNN: return "bnn";
+    case APP_MODEL_CNN: return "cnn";
     default: return "unknown";
     }
 }
@@ -99,6 +101,9 @@ static int parse_profile(const char *s, enum app_profile_type *p)
     if (!strcmp(s, "iot") || !strcmp(s, "tcp")) { *p = APP_PROFILE_IOT; return 0; }
     if (!strcmp(s, "doh") || !strcmp(s, "dns")) { *p = APP_PROFILE_DOH; return 0; }
     if (!strcmp(s, "ics") || !strcmp(s, "modbus")) { *p = APP_PROFILE_ICS; return 0; }
+    /* NOTE: "dns" above is the existing TLS/DoH-based DNS-over-HTTPS profile alias.
+     * This is a different profile: raw UDP/53 DNS QNAME parsing + CNN classification. */
+    if (!strcmp(s, "dns_cnn")) { *p = APP_PROFILE_DNS_CNN; return 0; }
     return -1;
 }
 
@@ -107,6 +112,7 @@ static int parse_model(const char *s, enum app_model_type *m)
     if (!strcmp(s, "mlp")) { *m = APP_MODEL_MLP; return 0; }
     if (!strcmp(s, "rf") || !strcmp(s, "randomforest")) { *m = APP_MODEL_RF; return 0; }
     if (!strcmp(s, "bnn")) { *m = APP_MODEL_BNN; return 0; }
+    if (!strcmp(s, "cnn")) { *m = APP_MODEL_CNN; return 0; }
     return -1;
 }
 
@@ -128,8 +134,8 @@ static void usage(const char *prog)
 {
     printf("Usage: %s [EAL args] -- [APP args]\n", prog);
     printf("APP args:\n");
-    printf("  --profile iot|doh|ics          traffic profile/parser\n");
-    printf("  --model mlp|rf|bnn             inference model\n");
+    printf("  --profile iot|doh|ics|dns_cnn  traffic profile/parser\n");
+    printf("  --model mlp|rf|bnn|cnn         inference model\n");
     printf("  --kernel scalar|neon           MLP kernel, ignored by RF/BNN except fallback\n");
     printf("  --port N                       DPDK port id\n");
     printf("  --workers N                    worker count; 0=auto\n");

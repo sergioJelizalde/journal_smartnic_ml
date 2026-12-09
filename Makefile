@@ -13,6 +13,15 @@ endif
 
 PC_FILE := $(shell $(PKGCONF) --path libdpdk 2>/dev/null)
 
+# XNNPACK must be built/installed for aarch64 (needed by --model cnn). Point
+# these at your build; same convention as offline_bench_inference/bf3/Makefile,
+# which already builds/links against XNNPACK successfully on the BF3.
+XNNPACK_DIR   ?= $(HOME)/XNNPACK
+XNNPACK_INC   ?= -I$(XNNPACK_DIR)/include
+XNNPACK_LIB   ?= -L$(XNNPACK_DIR)/build -lXNNPACK -lpthreadpool -lpthread
+# `make XNN=0 ...` skips XNNPACK entirely (e.g. building without --model cnn).
+XNN ?= 1
+
 CFLAGS += -O3 -g -Wall -Wextra -Wno-unused-parameter -std=gnu11
 CFLAGS += -Iinclude -Imodels
 CFLAGS += $(shell $(PKGCONF) --cflags libdpdk)
@@ -21,6 +30,12 @@ CFLAGS += -DALLOW_EXPERIMENTAL_API
 
 LDFLAGS_SHARED = $(shell $(PKGCONF) --libs libdpdk) -lm
 LDFLAGS_STATIC = $(shell $(PKGCONF) --static --libs libdpdk) -lm
+
+ifeq ($(XNN),1)
+CFLAGS += $(XNNPACK_INC)
+LDFLAGS_SHARED += $(XNNPACK_LIB)
+LDFLAGS_STATIC += $(XNNPACK_LIB)
+endif
 
 # Default targets
 all: shared

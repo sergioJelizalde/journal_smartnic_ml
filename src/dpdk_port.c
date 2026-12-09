@@ -34,7 +34,11 @@ int app_port_init(uint16_t port_id,
     port_conf.rxmode.mq_mode = RTE_ETH_MQ_RX_RSS;
     port_conf.rx_adv_conf.rss_conf.rss_key = rss_key;
     port_conf.rx_adv_conf.rss_conf.rss_key_len = sizeof(rss_key);
-    port_conf.rx_adv_conf.rss_conf.rss_hf = RTE_ETH_RSS_IPV4 | RTE_ETH_RSS_TCP;
+    /* IPV4|TCP alone leaves UDP traffic (DNS) unhashed by 5-tuple, which can
+     * collapse it onto a single queue/core regardless of worker count. The
+     * flow_type_rss_offloads mask below already trims this to whatever the
+     * NIC actually supports, so requesting all three is a safe superset. */
+    port_conf.rx_adv_conf.rss_conf.rss_hf = RTE_ETH_RSS_IPV4 | RTE_ETH_RSS_TCP | RTE_ETH_RSS_UDP;
     port_conf.rx_adv_conf.rss_conf.rss_hf &= dev_info.flow_type_rss_offloads;
     if (port_conf.rx_adv_conf.rss_conf.rss_hf == 0) {
         printf("Warning: requested RSS types not supported; disabling RSS.\n");

@@ -5,9 +5,11 @@ This folder is a refactored DPDK framework for selecting one traffic-analysis pr
 - `--profile iot`: generic TCP flow features for IoT/botnet attacks.
 - `--profile doh`: bidirectional TLS Application Data features for DoH, encrypted DGA, and DNS tunneling.
 - `--profile ics`: Modbus/TCP request-response parsing and sensor-window features for ICS fault/anomaly detection.
+- `--profile dns_cnn`: raw UDP/53 DNS QNAME extraction (stateless, per-message, not per-flow) for the CNN model below. Not the same thing as `doh`'s "dns" alias -- that's TLS/DoH-based.
 - `--model mlp`: dense MLP inference, scalar or ARM NEON.
 - `--model rf`: Random Forest inference from a static C header.
 - `--model bnn`: binarized neural network inference using XNOR-popcount microkernels.
+- `--model cnn`: distilled DomURLs_BERT -> CharCNN1D binary (benign/dga) domain classifier, XNNPACK float32 Subgraph API. Only pairs meaningfully with `--profile dns_cnn`. See "DNS + CNN model" below.
 
 The hot path is worker-local: RX burst, parse, profile feature update, feature-contract check, normalization, model inference, action, TX burst. Logging is optional. In `make perf`, logging, timing, and feature-contract checks are compiled out.
 
@@ -54,6 +56,36 @@ BNN profile:
 ```bash
 sudo ./smartnic_ad -l 0-7 -n 4 -- --profile doh --model bnn --window 16 --port 0 --swap-mac 1
 ```
+
+DNS + CNN, 16 worker cores (see notes below on `--main-worker`):
+
+```bash
+sudo ./smartnic_ad -l 0-16 -n 4 -- --profile dns_cnn --model cnn --main-worker 1 --port 0 --swap-mac 1
+```
+
+## DNS + CNN model
+
+`--profile dns_cnn` parses UDP/53 DNS messages, extracts the QNAME from the Question section
+(works for both queries and responses; never needs compression-pointer following since nothing
+precedes a Question-section QNAME), and classifies it with `--model cnn`: a CharCNN1D distilled
+from `amahdaouy/DomURLs_BERT` (see the `ieee-letter` repo's `training/` notebooks) via XNNPACK's
+float32 Subgraph API, mirroring the pattern already proven in
+`offline_bench_inference/bf3/src/mlp_bench.c`.
+
+Unlike the other profiles, `dns_cnn` is stateless (no flow_pool/hash table) -- classification is
+per-DNS-message, not per-aggregated-flow. `--model cnn` builds one independent XNNPACK subgraph +
+runtime per worker lcore, lazily on that worker's first inference (never a shared/global XNNPACK
+object -- see the correctness note at the top of `src/infer_cnn.c`).
+
+Build requires XNNPACK (`XNNPACK_DIR`/`XNN=1` in the Makefile, same convention as
+`offline_bench_inference/bf3/Makefile`). Before running on real hardware, verify the standalone,
+DPDK-free correctness check in `offline_bench_inference/bf3/src/check_cnn.c` passes -- it compares
+this C/XNNPACK implementation's predictions against the real PyTorch fp32 model's predictions on
+real domains, and is where the XNNPACK Subgraph API signature risk flagged in `infer_cnn.c` would
+actually surface.
+
+INT8 (qc8) weights are already exported to `models/model_cnn_binary_weights_int8.h` as a
+fast-follow once the float32 path above is proven on real hardware.
 
 ## Model export
 
