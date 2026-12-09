@@ -1,20 +1,51 @@
-# Datasets — too large for GitHub (use local paths or DVC)
-onnx/DDoS_flows.csv
-onnx/Benign_flows.csv
+# ---------------------------------------------------------------------------
+# Private material: stays on the author's machine (this repository is public)
+# ---------------------------------------------------------------------------
+# paper draft, prior papers, Overleaf zip
+latex/
+# planning notes
+docs/
+.claude/
+.vscode/
 
-# Python
+# ---------------------------------------------------------------------------
+# Data, captures and results: regenerate or keep outside git
+# ---------------------------------------------------------------------------
+offline/data/
+offline/results/
+results/
+*.pcap
+*.pcapng
+*.parquet
+offline/onnx/*.csv
+latencies.csv
+lat_*.csv
+offline/notebooks/outputs/
+
+# Generated models and headers that are not inputs to a build
+*.pt
+*.pth
+*.onnx
+*.joblib
+*.pkl
+offline/onnx/mlp_headers_demo/
+offline/onnx/mlp_onnx_models/
+offline/onnx/mlp_ort_dpdk.h
+
+# ---------------------------------------------------------------------------
+# Build outputs
+# ---------------------------------------------------------------------------
+build/
+builddir/
+bin/
+*.o
+*.so
+*.a
+*.d
+
+# Python and notebooks
 __pycache__/
 *.pyc
 *.pyo
 .ipynb_checkpoints/
-
-# Build artifacts
-*.o
-*.so
-*.a
-build/
-
-# Generated model files (large binaries)
-*.pt
-*.pthoffline_bench_inference/bf3/src/lat_xnn_64_32.csv
-offline_bench_inference/bf3/src/lat_xnn_64_32.csv
+.venv/

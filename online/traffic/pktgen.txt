@@ -1,0 +1,115 @@
+sudo ./latgen -l 1 -a 07:00.0 -- -m ping -n 320
+
+sudo pktgen -l 1 -a 07:00.0 -- -l 1 -n 1 -m "1.0"
+
+
+sudo ip addr add 192.168.100.1/30 dev tmfifo_net0
+
+echo 2048 > /sys/kernel/mm/hugepages/hugepages-2048kB/nr_hugepages
+sudo mkdir /mnt/huge
+sudo mount -t hugetlbfs -o pagesize=2M nodev /mnt/huge
+
+sudo sh -c  "echo 1024 > /sys/kernel/mm/hugepages/hugepages-2048kB/nr_hugepages"
+
+
+#compile
+sde-env-9.13.3
+p4_build.sh ~/P4_labs/3top_connectivty/p4src/basic.p4
+
+#run
+sde-env-9.13.3
+sudo $SDE_INSTALL/bin/./bf_kdrv_mod_load $SDE_INSTALL
+run_switchd.sh -p basic
+execute txt ucli
+
+#populate tables
+sde-env-9.13.3
+run_bfshell.sh --no-status-srv -b ~/P4_labs/3top_connectivty/bfrt_python/setup.py
+
+
+
+export PKG_CONFIG_PATH=${PKG_CONFIG_PATH}:/opt/mellanox/doca/lib/aarch64-linux-gnu/pkgconfig
+
+export PATH=${PATH}:/opt/mellanox/doca/tools
+
+export PKG_CONFIG_PATH=${PKG_CONFIG_PATH}:/opt/mellanox/dpdk/lib/aarch64-linux-gnu/pkgconfig
+
+export PKG_CONFIG_PATH=${PKG_CONFIG_PATH}:/opt/mellanox/flexio/lib/pkgconfig
+export PKG_CONFIG_PATH=${PKG_CONFIG_PATH}:/opt/mellanox/dpdk/include/aarch64-linux-gnu/dpdk
+
+
+### pktgen
+range 0 src mac start 1a:18:d0:ca:71:f7
+range 0 src mac min 1a:18:d0:ca:71:f7
+range 0 src mac max 1a:18:d0:ca:71:f7
+range 0 dst mac start cc:40:f3:8f:03:1a
+range 0 dst mac min cc:40:f3:8f:03:1a
+range 0 dst mac max cc:40:f3:8f:03:1a
+
+
+range 0 src ip start 192.168.0.2
+range 0 src ip min 192.168.0.2
+range 0 src ip max 192.168.0.100
+range 0 src ip inc 0.0.0.1
+
+range 0 dst ip start 192.168.0.3
+range 0 dst ip min 192.168.0.3
+range 0 dst ip max 192.168.0.3
+
+
+range 0 size start 1500
+range 0 size min 1500
+range 0 size max 1500
+
+
+range 0 dst port start 443
+range 0 dst port min 443
+range 0 dst port max 443
+range 0 src port start 442
+range 0 src port min 442
+range 0 src port max 442
+
+
+range 0 proto tcp
+
+
+enable 0 range
+
+range 0 proto tcp
+page main
+
+
+#############################################################################
+
+
+range 0 src mac start 02:08:a4:d8:ff:43
+range 0 src mac min 02:08:a4:d8:ff:43
+range 0 src mac max 02:08:a4:d8:ff:43
+
+range 0 dst mac start cc:40:f3:8f:03:1a
+range 0 dst mac min cc:40:f3:8f:03:1a
+range 0 dst mac max cc:40:f3:8f:03:1a
+
+range 0 src ip start 1.2.3.4
+range 0 src ip min 1.2.3.4
+range 0 src ip max 1.2.3.4
+range 0 src ip inc 0.0.0.0
+
+range 0 dst ip start 8.8.8.8
+range 0 dst ip min 8.8.8.8
+range 0 dst ip max 8.8.8.8
+
+range 0 size start 1500
+range 0 size min 1500
+range 0 size max 1500
+
+range 0 src port start 1234
+range 0 src port min 1234
+range 0 src port max 1234
+
+range 0 dst port start 80
+range 0 dst port min 80
+range 0 dst port max 80
+
+range 0 proto tcp
+enable 0 range
