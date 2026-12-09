@@ -1,4 +1,5 @@
 #include <string.h>
+#include <rte_malloc.h>
 #include "worker.h"
 #include "profiles.h"
 #include "packet_parser.h"
