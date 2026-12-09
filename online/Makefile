@@ -13,12 +13,16 @@ endif
 
 PC_FILE := $(shell $(PKGCONF) --path libdpdk 2>/dev/null)
 
-# XNNPACK must be built/installed for aarch64 (needed by --model cnn). Point
-# these at your build; same convention as bench/inference/Makefile,
-# which already builds/links against XNNPACK successfully on the BF3.
+# XNNPACK built for aarch64 with CMake in $(XNNPACK_DIR)/build (needed by
+# --model cnn). Current XNNPACK splits into several static libraries and has
+# C++ parts; verified on the BF3 with XNNPACK commit 026c5e5. Same flags as
+# bench/inference/Makefile.
 XNNPACK_DIR   ?= $(HOME)/XNNPACK
-XNNPACK_INC   ?= -I$(XNNPACK_DIR)/include
-XNNPACK_LIB   ?= -L$(XNNPACK_DIR)/build -lXNNPACK -lpthreadpool -lpthread
+XNNPACK_INC   ?= -I$(XNNPACK_DIR)/include -I$(XNNPACK_DIR)/build/pthreadpool-source/include
+XNNPACK_LIB   ?= -L$(XNNPACK_DIR)/build -L$(XNNPACK_DIR)/build/pthreadpool \
+                 -L$(XNNPACK_DIR)/build/cpuinfo -L$(XNNPACK_DIR)/build/kleidiai \
+                 -Wl,--start-group -lXNNPACK -lxnnpack-microkernels-prod -lkleidiai \
+                 -lpthreadpool -lcpuinfo -Wl,--end-group -lstdc++ -lpthread
 # `make XNN=0 ...` skips XNNPACK entirely (e.g. building without --model cnn).
 XNN ?= 1
 

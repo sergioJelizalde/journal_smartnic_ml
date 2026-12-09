@@ -7,10 +7,15 @@
 #   make MODELS=64_32 check bench   # just one model
 #   make clean
 #
-# XNNPACK must be built/installed for aarch64. Point these at your build:
+# XNNPACK built for aarch64 with CMake in $(XNNPACK_DIR)/build. Current
+# XNNPACK splits into several static libraries and has C++ parts; verified on
+# the BF3 with XNNPACK commit 026c5e5. Same flags as online/Makefile.
 XNNPACK_DIR   ?= $(HOME)/XNNPACK
-XNNPACK_INC   ?= -I$(XNNPACK_DIR)/include
-XNNPACK_LIB   ?= -L$(XNNPACK_DIR)/build -lXNNPACK -lpthreadpool -lpthread
+XNNPACK_INC   ?= -I$(XNNPACK_DIR)/include -I$(XNNPACK_DIR)/build/pthreadpool-source/include
+XNNPACK_LIB   ?= -L$(XNNPACK_DIR)/build -L$(XNNPACK_DIR)/build/pthreadpool \
+                 -L$(XNNPACK_DIR)/build/cpuinfo -L$(XNNPACK_DIR)/build/kleidiai \
+                 -Wl,--start-group -lXNNPACK -lxnnpack-microkernels-prod -lkleidiai \
+                 -lpthreadpool -lcpuinfo -Wl,--end-group -lstdc++ -lpthread
 # If XNNPACK is not available, `make XNN=0 ...` skips every XNNPACK target.
 XNN ?= 1
 
@@ -37,7 +42,7 @@ SIZES_64_32       = 16 64 32 4
 SIZES_128_64_16   = 16 128 64 16 4
 SIZES_256_128_32  = 16 256 128 32 4
 
-.PHONY: all check bench clean
+.PHONY: all check bench check_cnn clean
 all: check bench
 
 # ---------------------------------------------------------------------------
@@ -92,6 +97,15 @@ endif
 	@cd $(BUILD)/$* && for k in scalar neon gen $(if $(filter 1,$(XNN)),xnn); do \
 	    ./bench_$${k}_$* >/dev/null && mv latencies.csv lat_$${k}_$*.csv && echo "  wrote $(BUILD)/$*/lat_$${k}_$*.csv"; \
 	done
+
+# ---------------------------------------------------------------------------
+# DNS CharCNN: C/XNNPACK predictions vs the PyTorch fp32 model on
+# src/cnn_check_domains.csv (needs XNNPACK)
+# ---------------------------------------------------------------------------
+check_cnn:
+	@mkdir -p $(BUILD)
+	$(CC) -O3 -mcpu=$(CPU) -Wall $(XNNPACK_INC) $(SRC)/check_cnn.c -o $(BUILD)/check_cnn $(XNNPACK_LIB) $(LDLIBS)
+	cd $(SRC) && ../$(BUILD)/check_cnn
 
 clean:
 	rm -rf $(BUILD)

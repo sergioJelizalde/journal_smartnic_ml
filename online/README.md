@@ -22,8 +22,17 @@ Everything in this folder builds and runs on the BlueField-3 DPU (Arm cores, plu
   Build without it with `make XNN=0`.
 
 ```bash
+sudo apt-get install -y build-essential cmake meson ninja-build
+git clone --depth 1 https://github.com/google/XNNPACK.git ~/XNNPACK      # tested: commit 026c5e5
+cmake -S ~/XNNPACK -B ~/XNNPACK/build -G Ninja -DCMAKE_BUILD_TYPE=Release \
+      -DCMAKE_POSITION_INDEPENDENT_CODE=ON -DXNNPACK_BUILD_TESTS=OFF -DXNNPACK_BUILD_BENCHMARKS=OFF
+ninja -C ~/XNNPACK/build          # about 4,100 steps, roughly 10 minutes on 16 Arm cores
+
 source env.sh        # pkg-config paths + 1024 x 2 MB hugepages (uses sudo)
 ```
+
+The DPU reaches the internet through its host over the rshim (`tmfifo_net0`) link once the
+host forwards and NATs IPv6 for it; then `git clone` and `git pull` work directly on the DPU.
 
 ## Build
 
